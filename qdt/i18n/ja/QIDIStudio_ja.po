@@ -5444,7 +5444,7 @@ msgid "Application is closing"
 msgstr "アプリケーションを終了しています。"
 
 msgid "Closing Application while some presets are modified."
-msgstr "プリセットが変更されたが終了します"
+msgstr "一部のプリセットが変更されたまま、アプリケーションを終了しようとしています。"
 
 msgid "Logging"
 msgstr "ログ"
@@ -6415,7 +6415,7 @@ msgstr "クリア"
 msgid ""
 "You have completed printing the mall model, \n"
 "but the synchronization of rating information has failed."
-msgstr "ショッピングモールモデルの印刷は完了しましたが、評価情報の同期に失敗しました。"
+msgstr "モデル共有サイトのモデルの印刷は完了しましたが、評価情報の同期に失敗しました。"
 
 msgid "How do you like this printing file?"
 msgstr "この印刷ファイルはいかがですか？"
@@ -6799,7 +6799,7 @@ msgid "Download Beta Version"
 msgstr "ベータ版をダウンロード"
 
 msgid "The 3mf file version is newer than the current QIDI Studio version."
-msgstr "3MF ファイルのバージョンは、現在のバンブースタジオのバージョンよりも新しいものです。"
+msgstr "3MF ファイルのバージョンが、お使いの QIDI Studio のバージョンより新しいです。"
 
 msgid "Update your QIDI Studio could enable all functionality in the 3mf file."
 msgstr "QIDI Studioをアップデートすると、3mfファイルのすべての機能が有効になります。"
@@ -8720,7 +8720,7 @@ msgid "Log Level"
 msgstr "Log Level"
 
 msgid "fatal"
-msgstr "重大的"
+msgstr "致命的"
 
 msgid "error"
 msgstr "エラー"
@@ -9560,7 +9560,7 @@ msgid "Statement on User Experience Improvement Plan"
 msgstr "ユーザー体験向上計画に関する声明"
 
 msgid "Log in successful."
-msgstr "登録成功"
+msgstr "ログインしました。"
 
 msgid "Log out printer"
 msgstr "サインアウト"
@@ -10050,7 +10050,7 @@ msgid "Firmware Retraction"
 msgstr "ファームウェアリトラクション"
 
 msgid "Detached"
-msgstr "分離的"
+msgstr "分離済み"
 
 msgid "The current preset is a project preset and can't be used to create a new preset. Please select a system preset or user preset, then try again."
 msgstr ""
@@ -14297,7 +14297,7 @@ msgid "When enabled, the timelapse snapshot is taken at the farthest point from 
 msgstr "有効にすると、タイムラプスのスナップショットはワイプタワーや排出シュートへ移動する代わりに、カメラから最遠点で撮影されます。I3以外のプリンターで、従来型のタイムラプスモード時にのみ有効です。"
 
 msgid "Temperature variation"
-msgstr "軟化温度"
+msgstr "温度差"
 
 msgid "Start G-code"
 msgstr "スタートG-code"
@@ -14564,7 +14564,7 @@ msgid "This setting determines the maximum overhang angle that t he branches of 
 msgstr "この設定は、ツリーサポートの枝が支えられる最大オーバーハング角度を決定します。角度を大きくすると、枝はより水平に印刷され、より遠くまで届くようになります。"
 
 msgid "Branch distance"
-msgstr "枝角度"
+msgstr "枝の間隔"
 
 msgid "This setting determines the distance between neighboring tree support nodes."
 msgstr "サポートタイプがツリーの時、隣接するノードの距離です。"
@@ -21543,13 +21543,13 @@ msgstr ""
 
 #QIDIStudio
 msgid "Pressure Advance"
-msgstr "あつりょくすいしん"
+msgstr "圧力進行"
 
 msgid "Pressure Advance Calibration"
-msgstr "圧力事前較正"
+msgstr "圧力進行キャリブレーション"
 
 msgid "What is Pressure Advance Calibration ?"
-msgstr "圧力事前較正とは？"
+msgstr "圧力進行キャリブレーションとは？"
 
 msgid ""
 "From fluid mechanics, when a newtonian fluid flow through a "
@@ -21593,7 +21593,7 @@ msgstr ""
 msgid ""
 "After completing the pressure pre calibration process, please create a new project before printing."
 msgstr ""
-"圧力事前調整プロセスが完了したら、印刷前に新しいプロジェクトを作成してください。"
+"圧力進行のキャリブレーションが終わったら、印刷の前に新しいプロジェクトを作成してください。"
 
 msgid ""
 "When using official filaments, the default values of the software are obtained through our testing, and usually perform well in the vast majority of printing situations."
@@ -21717,7 +21717,7 @@ msgstr ""
 msgid ""
 "Enter the minimum pressure advance value, maximum pressure advance value, and step size at the bottom of the current page, click the \"Calibrate\" button at the bottom of the page, and wait for a little time. The software will automatically set the calibration configuration."
 msgstr ""
-"現在のページ下部に最小圧力進角値、最大圧力進角値、ステップサイズを入力し、ページ下部の「キャリブレーション」ボタンをクリックして、しばらく待ちます。ソフトウェアは自動的にキャリブレーション構成を設定します。"
+"現在のページ下部に圧力進行の最小値、最大値、ステップサイズを入力し、ページ下部の「キャリブレーション」ボタンをクリックして、しばらく待ちます。ソフトウェアは自動的にキャリブレーション構成を設定します。"
 
 msgid ""
 "After successful slicing, you have three methods to perform the operation:\n"
@@ -21744,14 +21744,14 @@ msgid ""
 "Finally, save the value with the best surface effect."
 msgstr ""
 "モデルには3つの特徴領域があり、観察する必要があります。\n"
-"1.図中の領域1と3では、圧力の進角値が小さすぎると、材料の堆積が発生し、端点が境界ボックスを超える。圧力の早期値が高すぎると、ワイヤが不足し、エンドポイントがバウンディングボックスに達していない可能性があります。\n"
-"2.図中の領域2では、圧力の早期値が小さすぎると、材料が堆積する可能性があり、実際の印刷中にコーナーがオーバーフローする可能性があります。圧力値が高すぎると、ねじ山が欠けてしまう可能性があります。実際の印刷では、角が丸くなり、欠けてしまうことがあります。\n"
+"1.図中の領域1と3では、圧力進行の値が小さすぎると材料がたまり、端点が枠からはみ出します。値が大きすぎると吐出が足りず、端点が枠に届かないことがあります。\n"
+"2.図中の領域2では、圧力進行の値が小さすぎると材料がたまり、実際の印刷で角があふれることがあります。値が大きすぎると線が欠けることがあり、実際の印刷では角が丸くなったり線が欠けたりします。\n"
 "最後に、最適な表面効果を持つ値を保存します。"
 
 msgid ""
 "Observe each corner of the model and calibrate it. The pressure advance increases by a step value gradient with every 5mm increase in height. If the pressure advance value is too small, there will be excessive extrusion at the corner. If the pressure advance value is too large, there will be a right angle becoming rounded or even missing threads at the corner. Determine the optimal position for the effect and use a scale to determine the height."
 msgstr ""
-"モデルの各角度を観察し、キャリブレーションを行います。高さが5 mm増加するごとに、圧力進角量はステップ値勾配で増加します。圧力のプリセット値が小さすぎると、コーナーで過剰な押し出しが発生します。圧力の進角値が大きすぎると、直角が丸くなり、コーナーにねじが欠けてしまうこともあります。効果の最適な位置を決定し、スケールを使用して高さを決定します。"
+"モデルの各角を観察してキャリブレーションします。高さが5 mm上がるごとに、圧力進行の値がステップ値ずつ増えます。値が小さすぎると、角で押し出しが多くなりすぎます。値が大きすぎると、直角が丸くなったり、角で線が欠けたりします。仕上がりが最もよい位置を見つけ、目盛りで高さを測ります。"
 
 msgid ""
 "Calculate the optimal pressure advance value using the given formula:\n"
@@ -21760,10 +21760,10 @@ msgid ""
 "According to the measured values, the pressure advance value in the figure is : 0.00 + floor(22.7 ÷ 5) × 0.005 = 0.02\n"
 "Finally, save the value with the best surface effect."
 msgstr ""
-"与えられた式を使用して最適な圧力進角値を計算するには：\n"
-"あつりょくすいしん = k_Start + floor(height ÷ 5) × k_Step\n"
+"次の式で最適な圧力進行の値を計算します。\n"
+"圧力進行 = k_Start + floor(height ÷ 5) × k_Step\n"
 "注：floor()は切り下げを表します\n"
-"測定値によると、図中の圧力進角値は：0.00 + floor(22.7 ÷ 5) × 0.005 = 0.02\n"
+"図の例では、測った値から圧力進行の値は 0.00 + floor(22.7 ÷ 5) × 0.005 = 0.02 になります。\n"
 "最後に、最適な表面効果を持つ値を保存します。"
 
 msgid ""
@@ -21772,25 +21772,25 @@ msgstr ""
 "現在のページ下部に最小体積速度値、最大体積速度値、ステップサイズを入力し、ページ下部の「キャリブレーション」ボタンをクリックして、しばらく待ちます。ソフトウェアは自動的にキャリブレーション構成を設定します。"
 
 msgid ""
-"一定の高さでは、モデルは失われた繊維を示し始めていることが観察されます。最大体積速度を測定するには、次の2つの方法があります。\n"
+"It can be observed that at a certain height, the model begins to show missing fibers. There are two methods to measure the maximum volumetric velocity:\n"
 "1. Observing the number of notches nums on the right side, you can use Startv + (step * 2) * nums = Max Volumetric Speed.\n"
 "2. In the \"Preview\" interface, view the Gcode of the model, find the \"Flow\" value corresponding to the missing part, and save it."
 msgstr ""
-"可以观察到，在一定高度，模型开始显示缺失的状态。有两种方法可以测量最大体积速度：\n"
-"1. 右側のノッチ数numsを見て、使用できる Startv + (step * 2) * nums = Max Volumetric Speed\n"
+"ある高さから、モデルに線の欠けが出始めます。最大体積速度を求める方法は次の2つです。\n"
+"1. 右側の切り欠きの数 nums を数え、Startv + (step * 2) * nums = Max Volumetric Speed で求めます。\n"
 "2.「プレビュー」インタフェースで、モデルのGCodeを表示し、欠落している部分に対応する「フロー」値を見つけ、保存します。"
 
 msgid "Coarse Calibration"
-msgstr "粗い較正"
+msgstr "粗調整キャリブレーション"
 
 msgid "Fine Calibration"
-msgstr "ファインアライメント"
+msgstr "微調整キャリブレーション"
 
 msgid "Flow Rate Coarse Calibration"
-msgstr "流速粗較正"
+msgstr "流量キャリブレーション（粗調整）"
 
 msgid "Flow Rate Fine Calibration"
-msgstr "フローファインアライメント"
+msgstr "流量キャリブレーション（微調整）"
 
 msgid "The Seal button is primarily used to control the auxiliary component cooling fan to balance the chamber temperature."
 msgstr "シールボタンは主に補助部品の冷却ファンを制御してチャンバーの温度を均衡させるために使用されます。"
@@ -21978,8 +21978,8 @@ msgstr "サポート制御ボックス温度"
 msgid "Waiting for the printer's response"
 msgstr "プリンターの応答を待機中"
 
-msgid "Current printer is printing now"​​
-​msgstr "現在のプリンターは印刷中です"​
+msgid "Current printer is printing now"
+msgstr "現在のプリンターは印刷中です"
 
 msgid "Recommended box temperature"
 msgstr "推奨チャンバー温度"
