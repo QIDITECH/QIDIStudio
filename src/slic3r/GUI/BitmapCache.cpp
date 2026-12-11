@@ -8,7 +8,9 @@
 #include <boost/filesystem.hpp>
 #include <boost/nowide/cstdio.hpp>
 #include <boost/system/detail/error_code.hpp>
+#include <algorithm>
 #include <unordered_set>
+#include <wx/display.h>
 
 #ifdef __WXGTK2__
     // Broken alpha workaround
@@ -48,6 +50,19 @@ BitmapCache::BitmapCache()
     // return bogus results quite often (such as 1.0 on Retina or even 0.0).
     // We're using the max scaling factor across all screens because it's very likely to be good enough.
     m_scale = mac_max_scaling_factor();
+#elif defined(__WXGTK3__)
+    // wxGTK3 bitmaps carry a scale factor: the pixel data is stored at
+    // scale * logical size and is scaled down when drawn. Use the largest
+    // monitor scale (GDK_SCALE / Wayland integer scale) so HiDPI icons are
+    // rasterized at the native resolution instead of being upscaled by GTK.
+    double scale = 1.0;
+    const unsigned int display_count = wxDisplay::GetCount();
+    for (unsigned int i = 0; i < display_count; ++i) {
+        wxDisplay display(i);
+        if (display.IsOk())
+            scale = std::max(scale, display.GetScaleFactor());
+    }
+    m_scale = scale;
 #endif
 }
 
@@ -68,12 +83,11 @@ static wxBitmap wxImage_to_wxBitmap_with_alpha(wxImage &&image, float scale = 1.
     wxStreamBuffer *buf = stream.GetOutputStreamBuffer();
     return wxBitmap::NewFromPNGData(buf->GetBufferStart(), buf->GetBufferSize());
 #else
-#ifdef __APPLE__
-    // This is a c-tor native to Mac OS. We need to let the Mac OS wxBitmap implementation
-    // know that the image may already be scaled appropriately for Retina,
-    // and thereby that it's not supposed to upscale it.
-    // Contrary to intuition, the `scale` argument isn't "please scale this to such and such"
-    // but rather "the wxImage is sized for backing scale such and such".
+#if defined(__APPLE__) || defined(__WXGTK3__)
+    // This c-tor tells the native bitmap implementation that the image is
+    // already rasterized at the given scale, so it must be drawn at its
+    // logical (pixel_size / scale) size. wxGTK3 supports this as well as
+    // macOS, which is what keeps HiDPI icons crisp.
     return wxBitmap(std::move(image), -1, scale);
 #else
     return wxBitmap(std::move(image));
@@ -98,12 +112,25 @@ wxBitmap* BitmapCache::insert(const std::string &bitmap_key, size_t width, size_
         // know that the image may already be scaled appropriately for Retina,
         // and thereby that it's not supposed to upscale it.
         bitmap->CreateScaled(width, height, -1, m_scale);
+#elif defined(__WXGTK3__)
+        // Same idea for wxGTK3: the scratch bitmap gets a scale factor so
+        // that the logical size stays width x height while the backing
+        // surface is rasterized at the monitor scale.
+        bitmap->CreateScaled(width, height, 32, m_scale);
 #endif
         m_map[bitmap_key] = bitmap;
     } else {
         bitmap = it->second;
+#if defined(__APPLE__) || defined(__WXGTK3__)
+        if (size_t(bitmap->GetScaledWidth()) != width || size_t(bitmap->GetScaledHeight()) != height)
+#else
         if (size_t(bitmap->GetWidth()) != width || size_t(bitmap->GetHeight()) != height)
+#endif
+#ifdef __WXGTK3__
+            bitmap->CreateScaled(width, height, 32, m_scale);
+#else
             bitmap->Create(width, height);
+#endif
     }
 #if defined(WIN32) || defined(__APPLE__)
     // Not needed or harmful for GTK2 and GTK3.
@@ -145,7 +172,7 @@ wxBitmap* BitmapCache::insert(const std::string &bitmap_key, const wxBitmap *beg
     size_t width  = 0;
     size_t height = 0;
     for (const wxBitmap *bmp = begin; bmp != end; ++ bmp) {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
         width += bmp->GetScaledWidth();
         height = std::max<size_t>(height, bmp->GetScaledHeight());
 #else
@@ -217,7 +244,7 @@ wxBitmap* BitmapCache::insert(const std::string &bitmap_key, const wxBitmap *beg
     for (const wxBitmap *bmp = begin; bmp != end; ++ bmp) {
         if (bmp->GetWidth() > 0)
             memDC.DrawBitmap(*bmp, x, 0, true);
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
         // we should "move" with step equal to non-scaled width
         x += bmp->GetScaledWidth();
 #else
@@ -256,7 +283,8 @@ wxBitmap* BitmapCache::load_png(const std::string &bitmap_name, unsigned width, 
     std::string bitmap_key = bitmap_name + ( height !=0 ? 
                                            "-h" + std::to_string(height) : 
                                            "-w" + std::to_string(width))
-                                         + (grayscale ? "-gs" : "");
+                                         + (grayscale ? "-gs" : "")
+                                         + (m_scale != 1.0f ? "-s" + float_to_string_decimal_point(m_scale) : "");
 
     auto it = m_map.find(bitmap_key);
     if (it != m_map.end())
@@ -275,18 +303,33 @@ wxBitmap* BitmapCache::load_png(const std::string &bitmap_name, unsigned width, 
     else if (width != 0 && unsigned(image.GetWidth()) != width)
         height  = unsigned(0.5f + float(image.GetHeight()) * width / image.GetWidth());
 
+    // The requested width/height are logical (DIP) sizes; rasterize the PNG
+    // at the monitor scale and mark the wxBitmap accordingly so wxGTK3 draws
+    // it at the right logical size without upscaling.
+    float bmp_scale = 1.0f;
     if (height != 0 && width != 0) {
+        bmp_scale = float(m_scale > 0.0 ? m_scale : 1.0);
+        const unsigned target_width  = unsigned(0.5f + float(width)  * bmp_scale);
+        const unsigned target_height = unsigned(0.5f + float(height) * bmp_scale);
+
         // QDS: support resize by fill border
-        if (scale_in_center > 0)
-            image.Resize({ (int)width, (int)height }, { (int)(width - image.GetWidth()) / 2, (int)(height - image.GetHeight()) / 2 });
+        if (scale_in_center > 0) {
+            if (bmp_scale != 1.0f)
+                image = image.Scale(unsigned(0.5f + float(image.GetWidth())  * bmp_scale),
+                                    unsigned(0.5f + float(image.GetHeight()) * bmp_scale),
+                                    wxIMAGE_QUALITY_BILINEAR);
+            image.Resize({ (int)target_width, (int)target_height },
+                         { (int)(target_width  - image.GetWidth())  / 2,
+                           (int)(target_height - image.GetHeight()) / 2 });
+        }
         else
-            image.Rescale(width, height, wxIMAGE_QUALITY_BILINEAR);
+            image.Rescale(target_width, target_height, wxIMAGE_QUALITY_BILINEAR);
     }
 
     if (grayscale)
         image = image.ConvertToGreyscale(m_gs, m_gs, m_gs);
 
-    return this->insert(bitmap_key, wxImage_to_wxBitmap_with_alpha(std::move(image)));
+    return this->insert(bitmap_key, wxImage_to_wxBitmap_with_alpha(std::move(image), bmp_scale));
 }
 
 //y33
@@ -296,7 +339,8 @@ wxBitmap* BitmapCache::load_login_png(const std::string& bitmap_name, unsigned w
     std::string bitmap_key = bitmap_name + (height != 0 ?
         "-h" + std::to_string(height) :
         "-w" + std::to_string(width))
-        + (grayscale ? "-gs" : "");
+        + (grayscale ? "-gs" : "")
+        + (m_scale != 1.0f ? "-s" + float_to_string_decimal_point(m_scale) : "");
 
     auto it = m_map.find(bitmap_key);
     if (it != m_map.end())
@@ -316,22 +360,35 @@ wxBitmap* BitmapCache::load_login_png(const std::string& bitmap_name, unsigned w
     else if (width != 0 && unsigned(image.GetWidth()) != width)
         height = unsigned(0.5f + float(image.GetHeight()) * width / image.GetWidth());
 
+    float bmp_scale = 1.0f;
     if (height != 0 && width != 0) {
+        bmp_scale = float(m_scale > 0.0 ? m_scale : 1.0);
+        const unsigned target_width  = unsigned(0.5f + float(width)  * bmp_scale);
+        const unsigned target_height = unsigned(0.5f + float(height) * bmp_scale);
+
         // QDS: support resize by fill border
-        if (scale_in_center > 0)
-            image.Resize({ (int)width, (int)height }, { (int)(width - image.GetWidth()) / 2, (int)(height - image.GetHeight()) / 2 });
+        if (scale_in_center > 0) {
+            if (bmp_scale != 1.0f)
+                image = image.Scale(unsigned(0.5f + float(image.GetWidth())  * bmp_scale),
+                                    unsigned(0.5f + float(image.GetHeight()) * bmp_scale),
+                                    wxIMAGE_QUALITY_BILINEAR);
+            image.Resize({ (int)target_width, (int)target_height },
+                         { (int)(target_width  - image.GetWidth())  / 2,
+                           (int)(target_height - image.GetHeight()) / 2 });
+        }
         else
-            image.Rescale(width, height, wxIMAGE_QUALITY_BILINEAR);
+            image.Rescale(target_width, target_height, wxIMAGE_QUALITY_BILINEAR);
     }
 
     if (grayscale)
         image = image.ConvertToGreyscale(m_gs, m_gs, m_gs);
 
-    int radius = height / 2;
+    const int target_height = int(0.5f + float(height) * bmp_scale);
+    int radius = target_height / 2;
     int cx = image.GetWidth() / 2;
     int cy = image.GetHeight() / 2;
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < height; ++x) {
+    for (int y = 0; y < target_height; ++y) {
+        for (int x = 0; x < target_height; ++x) {
             int dx = x - radius;
             int dy = y - radius;
             if (dx * dx + dy * dy <= radius * radius) {
@@ -345,7 +402,7 @@ wxBitmap* BitmapCache::load_login_png(const std::string& bitmap_name, unsigned w
         }
     }
 
-    return this->insert(bitmap_key, wxImage_to_wxBitmap_with_alpha(std::move(image)));
+    return this->insert(bitmap_key, wxImage_to_wxBitmap_with_alpha(std::move(image), bmp_scale));
 }
 
 

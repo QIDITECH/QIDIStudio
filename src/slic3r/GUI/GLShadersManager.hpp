@@ -17,6 +17,10 @@ public:
     std::pair<bool, std::string> init();
     // call this method before to release the OpenGL context
     void shutdown();
+    // True if the loaded programs belong to the currently active context.
+    bool are_valid() const;
+    // Recompile all programs in the currently active context.
+    std::pair<bool, std::string> reinit();
 
     // returns nullptr if not found
     const std::shared_ptr<GLShaderProgram>& get_shader(const std::string& shader_name) const;

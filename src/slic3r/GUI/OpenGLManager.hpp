@@ -247,6 +247,9 @@ public:
     ~OpenGLManager();
 
     bool init_gl(bool popup_error = true);
+    // Recompiles shaders if their GL objects are not valid in the current
+    // context. Returns true if a reinitialization happened.
+    bool reinit_shaders_if_needed();
     wxGLContext* init_glcontext(wxGLCanvas& canvas);
 
     const std::shared_ptr<GLShaderProgram>& get_shader(const std::string& shader_name) const { return m_shaders_manager.get_shader(shader_name); }

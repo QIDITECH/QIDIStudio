@@ -113,6 +113,23 @@ void GLShadersManager::shutdown()
     m_shaders.clear();
 }
 
+bool GLShadersManager::are_valid() const
+{
+    if (m_shaders.empty())
+        return false;
+    for (const auto& shader : m_shaders) {
+        if (!shader || !shader->is_valid())
+            return false;
+    }
+    return true;
+}
+
+std::pair<bool, std::string> GLShadersManager::reinit()
+{
+    shutdown();
+    return init();
+}
+
 const std::shared_ptr<GLShaderProgram>& GLShadersManager::get_shader(const std::string& shader_name) const
 {
     const auto& it = std::find_if(m_shaders.begin(), m_shaders.end(), [&shader_name](const std::shared_ptr<GLShaderProgram>& p) { return p->get_name() == shader_name; });

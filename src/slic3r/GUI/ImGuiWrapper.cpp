@@ -3071,6 +3071,13 @@ bool ImGuiWrapper::display_initialized() const
     return io.DisplaySize.x >= 0.0f && io.DisplaySize.y >= 0.0f;
 }
 
+void ImGuiWrapper::invalidate_font_texture()
+{
+    m_font_texture = 0;
+    if (ImGui::GetCurrentContext() != nullptr)
+        ImGui::GetIO().Fonts->TexID = 0;
+}
+
 void ImGuiWrapper::destroy_font()
 {
     if (m_font_texture != 0) {

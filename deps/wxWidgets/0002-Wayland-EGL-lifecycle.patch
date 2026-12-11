@@ -1,0 +1,261 @@
+diff --git a/include/wx/unix/glegl.h b/include/wx/unix/glegl.h
+index ccdd302e36..209c1f7123 100644
+--- a/include/wx/unix/glegl.h
++++ b/include/wx/unix/glegl.h
+@@ -67,6 +67,13 @@ public:
+     // creates EGLSurface
+     bool CreateSurface();
+
++    // Wayland sub-surface lifecycle (created when the canvas is mapped)
++    void CreateWaylandSubsurface();
++    void DestroyWaylandSubsurface();
++    void UpdateWaylandPosition();
++    void RaiseWaylandSubsurface();
++    void OnWLFrameCallback();
++
+     virtual ~wxGLCanvasEGL();
+
+
+diff --git a/src/gtk/glcanvas.cpp b/src/gtk/glcanvas.cpp
+index 3887e306e1..5e895d7a46 100644
+--- a/src/gtk/glcanvas.cpp
++++ b/src/gtk/glcanvas.cpp
+@@ -39,7 +39,14 @@ static gboolean draw(GtkWidget* widget, cairo_t* cr, wxGLCanvas* win)
+     win->m_size.Set(a.width, a.height);
+
+     win->GTKSendPaintEvents(cr);
++#if wxUSE_GLCANVAS_EGL
++    // The EGL canvas renders directly into this window/drawable. Tell GTK the
++    // draw was handled, otherwise its default background paint can cover the
++    // freshly swapped GL buffer.
++    return TRUE;
++#else
+     return false;
++#endif
+ }
+ }
+ #endif // __WXGTK3__
+diff --git a/src/unix/glegl.cpp b/src/unix/glegl.cpp
+index 7e78b9897d..c791ce1328 100644
+--- a/src/unix/glegl.cpp
++++ b/src/unix/glegl.cpp
+@@ -307,6 +307,18 @@ wxGLContext::wxGLContext(wxGLCanvas *win,
+     EGLConfig *fbc = win->GetEGLConfig();
+     wxCHECK_RET( fbc, "Invalid EGLConfig for OpenGL" );
+
++#ifdef __linux__
++    // The rendering code uses legacy fixed-function features (GL_QUADS,
++    // glBegin, matrix stacks), so an EGL context must use the compatibility
++    // profile. Mesa's Wayland EGL otherwise defaults to a core profile.
++    static const int s_compat_attrs[] = {
++        EGL_CONTEXT_OPENGL_PROFILE_MASK,
++        EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT,
++        EGL_NONE
++    };
++    contextAttribs = s_compat_attrs;
++#endif
++
+     m_glContext = eglCreateContext(wxGLCanvasEGL::GetDisplay(), fbc[0],
+                                    other ? other->m_glContext : EGL_NO_CONTEXT,
+                                    contextAttribs);
+@@ -334,8 +346,18 @@ bool wxGLContext::SetCurrent(const wxGLCanvas& win) const
+     if ( !m_glContext )
+         return false;
+
+-    return eglMakeCurrent(win.GetEGLDisplay(), win.GetEGLSurface(),
+-                          win.GetEGLSurface(), m_glContext);
++    const bool ok = eglMakeCurrent(win.GetEGLDisplay(), win.GetEGLSurface(),
++                                   win.GetEGLSurface(), m_glContext);
++#ifdef GDK_WINDOWING_WAYLAND
++    // There is one sub-surface per 3D canvas (Prepare, Preview, Assemble).
++    // Bring the canvas being rendered above the inactive ones, whose surfaces
++    // may still be mapped at the same position on Wayland.
++    wxGLCanvasEGL *egl_win = const_cast<wxGLCanvasEGL *>(
++        dynamic_cast<const wxGLCanvasEGL *>(&win));
++    if (egl_win)
++        egl_win->RaiseWaylandSubsurface();
++#endif
++    return ok;
+ }
+
+ // ============================================================================
+@@ -425,10 +447,7 @@ static void wl_frame_callback_handler(void* data,
+                                       uint32_t)
+ {
+     wxGLCanvasEGL *glc = static_cast<wxGLCanvasEGL *>(data);
+-    glc->m_readyToDraw = true;
+-    g_clear_pointer(&glc->m_wlFrameCallbackHandler, wl_callback_destroy);
+-    glc->SendSizeEvent();
+-    gtk_widget_queue_draw(glc->m_wxwindow);
++    glc->OnWLFrameCallback();
+ }
+
+ static const struct wl_callback_listener wl_frame_listener = {
+@@ -439,9 +458,26 @@ static void gtk_glcanvas_size_callback(GtkWidget *widget,
+                                        GtkAllocation *,
+                                        wxGLCanvasEGL *win)
+ {
++    GtkAllocation alloc;
++    gtk_widget_get_allocation(widget, &alloc);
+     int scale = gtk_widget_get_scale_factor(widget);
+-    wl_egl_window_resize(win->m_wlEGLWindow, win->m_width * scale,
+-                         win->m_height * scale, 0, 0);
++    wl_egl_window_resize(win->m_wlEGLWindow,
++                         (alloc.width  > 0 ? alloc.width  : win->m_width)  * scale,
++                         (alloc.height > 0 ? alloc.height : win->m_height) * scale,
++                         0, 0);
++    win->UpdateWaylandPosition();
++}
++
++static gboolean gtk_glcanvas_map_callback(GtkWidget *, GdkEventAny *,
++                                          wxGLCanvasEGL *win)
++{
++    win->CreateWaylandSubsurface();
++    return FALSE;
++}
++
++static void gtk_glcanvas_unmap_callback(GtkWidget *, wxGLCanvasEGL *win)
++{
++    win->DestroyWaylandSubsurface();
+ }
+
+ } // extern "C"
+@@ -470,12 +506,17 @@ bool wxGLCanvasEGL::CreateSurface()
+ #ifdef GDK_WINDOWING_WAYLAND
+     if (strcmp("GdkWaylandWindow", name) == 0)
+     {
+-        int x, y;
+-        gdk_window_get_origin(window, &x, &y);
+-        int w = gdk_window_get_width(window);
+-        int h = gdk_window_get_height(window);
++        if ( m_wlSurface )
++        {
++            // Already created (the canvas was unrealized and realized again).
++            return true;
++        }
++
++        GtkAllocation alloc;
++        gtk_widget_get_allocation(m_wxwindow, &alloc);
++        int w = alloc.width  > 0 ? alloc.width  : gdk_window_get_width(window);
++        int h = alloc.height > 0 ? alloc.height : gdk_window_get_height(window);
+         struct wl_display *display = gdk_wayland_display_get_wl_display(gdk_window_get_display(window));
+-        struct wl_surface *surface = gdk_wayland_window_get_wl_surface(window);
+         struct wl_registry *registry = wl_display_get_registry(display);
+         wl_registry_add_listener(registry, &wl_registry_listener, this);
+         wl_display_roundtrip(display);
+@@ -486,21 +527,21 @@ bool wxGLCanvasEGL::CreateSurface()
+         }
+         m_wlSurface = wl_compositor_create_surface(m_wlCompositor);
+         m_wlRegion = wl_compositor_create_region(m_wlCompositor);
+-        m_wlSubsurface = wl_subcompositor_get_subsurface(m_wlSubcompositor,
+-                                                         m_wlSurface,
+-                                                         surface);
+         wl_surface_set_input_region(m_wlSurface, m_wlRegion);
+-        wl_subsurface_set_desync(m_wlSubsurface);
+-        wl_subsurface_set_position(m_wlSubsurface, x, y);
+         int scale = gdk_window_get_scale_factor(window);
+         wl_surface_set_buffer_scale(m_wlSurface, scale);
+         m_wlEGLWindow = wl_egl_window_create(m_wlSurface, w * scale,
+                                              h * scale);
+         m_surface = eglCreatePlatformWindowSurface(m_display, *m_config,
+                                                    m_wlEGLWindow, NULL);
+-        m_wlFrameCallbackHandler = wl_surface_frame(surface);
+-        wl_callback_add_listener(m_wlFrameCallbackHandler,
+-                                 &wl_frame_listener, this);
++
++        // Create the sub-surface only after the GTK widget is mapped: the
++        // widget's underlying Wayland surface may not exist before that.
++        gtk_widget_add_events(m_widget, GDK_STRUCTURE_MASK);
++        g_signal_connect(m_widget, "map-event",
++                         G_CALLBACK(gtk_glcanvas_map_callback), this);
++        g_signal_connect(m_widget, "unmap",
++                         G_CALLBACK(gtk_glcanvas_unmap_callback), this);
+         g_signal_connect(m_widget, "size-allocate",
+                          G_CALLBACK(gtk_glcanvas_size_callback), this);
+     }
+@@ -515,6 +556,74 @@ bool wxGLCanvasEGL::CreateSurface()
+     return true;
+ }
+
++
++void wxGLCanvasEGL::OnWLFrameCallback()
++{
++#ifdef GDK_WINDOWING_WAYLAND
++    m_readyToDraw = true;
++    g_clear_pointer(&m_wlFrameCallbackHandler, wl_callback_destroy);
++    SendSizeEvent();
++    gtk_widget_queue_draw(m_wxwindow);
++#endif
++}
++
++void wxGLCanvasEGL::UpdateWaylandPosition()
++{
++#ifdef GDK_WINDOWING_WAYLAND
++    if ( !m_wlSubsurface )
++        return;
++
++    // Position the sub-surface relative to the toplevel surface. Getting the
++    // root coordinates here puts the GL canvas at the wrong place (usually
++    // covering the GTK chrome with the clear color).
++    GtkWidget *toplevel = gtk_widget_get_toplevel(m_wxwindow);
++    int x = 0, y = 0;
++    gtk_widget_translate_coordinates(m_wxwindow, toplevel, 0, 0, &x, &y);
++    wl_subsurface_set_position(m_wlSubsurface, x, y);
++#endif
++}
++
++void wxGLCanvasEGL::RaiseWaylandSubsurface()
++{
++#ifdef GDK_WINDOWING_WAYLAND
++    if ( !m_wlSubsurface )
++        return;
++    GdkWindow *window = GTKGetDrawingWindow();
++    if ( window )
++        wl_subsurface_place_above(m_wlSubsurface,
++                                  gdk_wayland_window_get_wl_surface(window));
++#endif
++}
++
++void wxGLCanvasEGL::CreateWaylandSubsurface()
++{
++#ifdef GDK_WINDOWING_WAYLAND
++    if ( !gtk_widget_get_mapped(m_widget) || m_wlSubsurface )
++        return;
++
++    GdkWindow *window = GTKGetDrawingWindow();
++    struct wl_surface *surface = gdk_wayland_window_get_wl_surface(window);
++
++    m_wlSubsurface = wl_subcompositor_get_subsurface(m_wlSubcompositor,
++                                                     m_wlSurface,
++                                                     surface);
++    wl_subsurface_set_desync(m_wlSubsurface);
++    UpdateWaylandPosition();
++    m_wlFrameCallbackHandler = wl_surface_frame(surface);
++    wl_callback_add_listener(m_wlFrameCallbackHandler,
++                             &wl_frame_listener, this);
++#endif
++}
++
++void wxGLCanvasEGL::DestroyWaylandSubsurface()
++{
++#ifdef GDK_WINDOWING_WAYLAND
++    g_clear_pointer(&m_wlSubsurface, wl_subsurface_destroy);
++    g_clear_pointer(&m_wlFrameCallbackHandler, wl_callback_destroy);
++    m_readyToDraw = false;
++#endif
++}
++
+ wxGLCanvasEGL::~wxGLCanvasEGL()
+ {
+     if ( m_config && m_config != ms_glEGLConfig )
+@@ -522,10 +631,9 @@ wxGLCanvasEGL::~wxGLCanvasEGL()
+     if ( m_surface )
+         eglDestroySurface(m_display, m_surface);
+ #ifdef GDK_WINDOWING_WAYLAND
++    DestroyWaylandSubsurface();
+     g_clear_pointer(&m_wlEGLWindow, wl_egl_window_destroy);
+-    g_clear_pointer(&m_wlSubsurface, wl_subsurface_destroy);
+     g_clear_pointer(&m_wlSurface, wl_surface_destroy);
+-    g_clear_pointer(&m_wlFrameCallbackHandler, wl_callback_destroy);
+ #endif
+ }

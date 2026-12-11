@@ -146,6 +146,8 @@ public:
     Point point_projection(const Point& point) const;
 
     void render(GLCanvas3D& canvas, bool bottom, float scale_factor, bool show_axes);
+    // Drop context-owned buffers so they can be recreated in a new GL context.
+    void reset_gl_resources() { release_VBOs(); }
     //void render_for_picking(GLCanvas3D& canvas, bool bottom, float scale_factor);
 
     void on_change_color_mode(bool is_dark);

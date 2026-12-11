@@ -1797,7 +1797,13 @@ void ColourPicker::set_undef_value(wxColourPickerCtrl* field)
     wxImage image(btn->GetBitmap().GetSize());
     image.InitAlpha();
     memset(image.GetAlpha(), 0, image.GetWidth() * image.GetHeight());
+    // Keep the source bitmap's backing scale so the colour swatch does not
+    // get doubled on HiDPI displays.
+#if defined(__APPLE__) || defined(__WXGTK3__)
+    wxBitmap   bmp(std::move(image), -1, btn->GetBitmap().GetScaleFactor());
+#else
     wxBitmap   bmp(std::move(image));
+#endif
     wxMemoryDC dc(bmp);
     if (!dc.IsOk()) return;
 #ifdef __WXMSW__

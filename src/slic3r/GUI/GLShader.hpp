@@ -42,6 +42,8 @@ public:
 
     const std::string& get_name() const { return m_name; }
     unsigned int get_id() const { return m_id; }
+    // True if the program object belongs to the currently active GL context.
+    bool is_valid() const;
 
     bool set_uniform(const char* name, int value) const;
     bool set_uniform(const char* name, bool value) const;

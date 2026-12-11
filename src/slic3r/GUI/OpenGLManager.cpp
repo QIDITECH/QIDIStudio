@@ -461,6 +461,18 @@ bool OpenGLManager::init_gl(bool popup_error)
     return true;
 }
 
+bool OpenGLManager::reinit_shaders_if_needed()
+{
+    if (!m_gl_initialized || m_shaders_manager.are_valid())
+        return false;
+
+    BOOST_LOG_TRIVIAL(warning) << "GL context changed, recompiling shaders";
+    const auto [ok, error] = m_shaders_manager.reinit();
+    if (!ok)
+        BOOST_LOG_TRIVIAL(error) << "Unable to recompile shaders: " << error;
+    return true;
+}
+
 wxGLContext* OpenGLManager::init_glcontext(wxGLCanvas& canvas)
 {
     if (m_context == nullptr) {
