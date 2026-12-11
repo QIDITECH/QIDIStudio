@@ -1,4 +1,5 @@
 #include "ConnectPrinter.hpp"
+#include <cmath>
 #include "GUI_App.hpp"
 #include <slic3r/GUI/I18N.hpp>
 #include <slic3r/GUI/Widgets/Label.hpp>
@@ -153,10 +154,15 @@ void ConnectPrinterDialog::init_bitmap()
         }
     }
     m_diagram_img = m_diagram_bmp.ConvertToImage();
-    auto bmp_size = m_diagram_bmp.GetSize();
+    auto bmp_size = m_diagram_bmp.GetScaledSize();
+    const double bmp_scale = m_diagram_bmp.GetScaleFactor();
     float scale = (float)FromDIP(340) / (float)bmp_size.x;
-    m_diagram_img.Rescale(FromDIP(340), bmp_size.y * scale);
+    m_diagram_img.Rescale(lround(FromDIP(340) * bmp_scale), lround(bmp_size.y * scale * bmp_scale));
+#if defined(__APPLE__) || defined(__WXGTK3__)
+    m_bitmap_diagram->SetBitmap(wxBitmap(m_diagram_img, -1, bmp_scale));
+#else
     m_bitmap_diagram->SetBitmap(m_diagram_img);
+#endif
     Fit();
 }
 

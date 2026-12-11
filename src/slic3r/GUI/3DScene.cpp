@@ -239,16 +239,20 @@ void GLIndexedVertexArray::finalize_geometry(bool opengl_initialized)
 
 void GLIndexedVertexArray::release_geometry()
 {
+    // Only delete buffers owned by the currently active context.
     if (this->vertices_and_normals_interleaved_VBO_id) {
-        glsafe(::glDeleteBuffers(1, &this->vertices_and_normals_interleaved_VBO_id));
+        if (::glIsBuffer(this->vertices_and_normals_interleaved_VBO_id))
+            glsafe(::glDeleteBuffers(1, &this->vertices_and_normals_interleaved_VBO_id));
         this->vertices_and_normals_interleaved_VBO_id = 0;
     }
     if (this->triangle_indices_VBO_id) {
-        glsafe(::glDeleteBuffers(1, &this->triangle_indices_VBO_id));
+        if (::glIsBuffer(this->triangle_indices_VBO_id))
+            glsafe(::glDeleteBuffers(1, &this->triangle_indices_VBO_id));
         this->triangle_indices_VBO_id = 0;
     }
     if (this->quad_indices_VBO_id) {
-        glsafe(::glDeleteBuffers(1, &this->quad_indices_VBO_id));
+        if (::glIsBuffer(this->quad_indices_VBO_id))
+            glsafe(::glDeleteBuffers(1, &this->quad_indices_VBO_id));
         this->quad_indices_VBO_id = 0;
     }
     this->clear();

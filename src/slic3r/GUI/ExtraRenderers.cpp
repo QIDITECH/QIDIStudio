@@ -124,7 +124,7 @@ bool BitmapTextRenderer::Render(wxRect rect, wxDC *dc, int state)
     const wxBitmap& icon = m_value.GetBitmap();
     if (icon.IsOk())
     {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
         wxSize icon_sz = icon.GetScaledSize();
 #else
         wxSize icon_sz = icon.GetSize();
@@ -177,7 +177,7 @@ wxSize BitmapTextRenderer::GetSize() const
         }
 
         if (m_value.GetBitmap().IsOk())
-            size.x += m_value.GetBitmap().GetWidth() + 4;
+            size.x += m_value.GetBitmap().GetScaledWidth() + 4;
         return size;
     }
     return wxSize(80, 20);
@@ -196,7 +196,7 @@ wxWindow* BitmapTextRenderer::CreateEditorCtrl(wxWindow* parent, wxRect labelRec
 
     wxPoint position = labelRect.GetPosition();
     if (data.GetBitmap().IsOk()) {
-        const int bmp_width = data.GetBitmap().GetWidth();
+        const int bmp_width = data.GetBitmap().GetScaledWidth();
         position.x += bmp_width;
         labelRect.SetWidth(labelRect.GetWidth() - bmp_width);
     }
@@ -270,11 +270,11 @@ bool BitmapChoiceRenderer::Render(wxRect rect, wxDC* dc, int state)
     const wxBitmap& icon = m_value.GetBitmap();
     if (icon.IsOk())
     {
-        dc->DrawBitmap(icon, rect.x, rect.y + (rect.height - icon.GetHeight()) / 2);
+        dc->DrawBitmap(icon, rect.x, rect.y + (rect.height - icon.GetScaledHeight()) / 2);
 //        xoffset = icon.GetWidth() + 4;
 
         if (rect.height == 0)
-          rect.height = icon.GetHeight();
+          rect.height = icon.GetScaledHeight();
     }
 
 #ifdef _WIN32
@@ -292,8 +292,8 @@ wxSize BitmapChoiceRenderer::GetSize() const
     wxSize sz;// = GetTextExtent(m_value.GetText());
 
     if (m_value.GetBitmap().IsOk()) {
-        sz.x += m_value.GetBitmap().GetWidth() + 4;
-        sz.y = m_value.GetBitmap().GetHeight() + 4;
+        sz.x += m_value.GetBitmap().GetScaledWidth() + 4;
+        sz.y = m_value.GetBitmap().GetScaledHeight() + 4;
     }
 
     return sz;

@@ -30,7 +30,7 @@ static bool is_point_in_rect(const wxPoint& pt, const wxRect& rect)
 
 static wxSize get_bitmap_size(const wxBitmap& bmp)
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
     return bmp.GetScaledSize();
 #else
     return bmp.GetSize();

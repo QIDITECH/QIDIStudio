@@ -210,6 +210,9 @@ public:
     bool pop_font_by_name(std::string font_name);
     void load_fonts_texture();
     void destroy_fonts_texture();
+    // Forget the font texture without deleting its GL id (which may belong to
+    // a different context); the next frame recreates it.
+    void invalidate_font_texture();
 
     void disabled_begin(bool disabled);
     void disabled_end();

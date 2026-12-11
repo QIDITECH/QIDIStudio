@@ -823,7 +823,7 @@ wxBitmap *get_extruder_color_icon(std::string color, std::string label, int icon
         if (clr.Alpha() == 0) {
             int             size        = icon_height * 2;
             static wxBitmap transparent = *Slic3r::GUI::BitmapCache().load_svg("transparent", size, size);
-            if (transparent.GetHeight() != size) transparent = *Slic3r::GUI::BitmapCache().load_svg("transparent", size, size);
+            if (transparent.GetScaledHeight() != size) transparent = *Slic3r::GUI::BitmapCache().load_svg("transparent", size, size);
             wxPoint pt(0, 0);
             while (pt.x < icon_width) {
                 dc.DrawBitmap(transparent, pt);
@@ -1137,7 +1137,13 @@ ScalableBitmap::ScalableBitmap( wxWindow *parent,
 {
     m_bmp = create_scaled_bitmap(icon_name, parent, px_cnt, m_grayscale, new_color.empty() ? std::string() : new_color.front(), false, resize, bitmap2, new_color);
     if (px_cnt == 0) {
+#ifdef __APPLE__
+        m_px_cnt = m_bmp.GetScaledHeight(); // scale
+#elif defined(__WXGTK3__)
+        m_px_cnt = m_bmp.GetScaledHeight(); // logical height; wxGTK3 bitmaps may carry a scale factor
+#else
         m_px_cnt = m_bmp.GetHeight(); // scale
+#endif
         unsigned int height = (unsigned int) (parent->FromDIP(m_px_cnt) + 0.5f);
         if (height != GetBmpHeight())
             msw_rescale();
@@ -1146,7 +1152,7 @@ ScalableBitmap::ScalableBitmap( wxWindow *parent,
 
 wxSize ScalableBitmap::GetBmpSize() const
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
     return m_bmp.GetScaledSize();
 #else
     return m_bmp.GetSize();
@@ -1155,7 +1161,7 @@ wxSize ScalableBitmap::GetBmpSize() const
 
 wxSize ScalableBitmap::GetBmpSize(const wxBitmap &bmp)
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
     return bmp.GetScaledSize();
 #else
     return bmp.GetSize();
@@ -1166,7 +1172,7 @@ int ScalableBitmap::GetBmpWidth() const
 {
     if (!m_bmp.IsOk())
         return 0;
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
     return m_bmp.GetScaledWidth();
 #else
     return m_bmp.GetWidth();
@@ -1177,7 +1183,7 @@ int ScalableBitmap::GetBmpHeight() const
 {
     if (!m_bmp.IsOk())
         return 0;
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
     return m_bmp.GetScaledHeight();
 #else
     return m_bmp.GetHeight();
@@ -1282,7 +1288,7 @@ void ScalableButton::SetBitmapDisabled_(const ScalableBitmap& bmp)
 
 int ScalableButton::GetBitmapHeight()
 {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(__WXGTK3__)
     return GetBitmap().GetScaledHeight();
 #else
     return GetBitmap().GetHeight();
