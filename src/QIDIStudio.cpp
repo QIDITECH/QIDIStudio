@@ -1498,12 +1498,15 @@ int CLI::run(int argc, char **argv)
     save_main_thread_id();
 
 #ifdef __WXGTK__
-    // On Linux, wxGTK used to crash on startup under Wayland because the GL
-    // canvas required GLX. Now that wx is built with wxUSE_GLCANVAS_EGL the
-    // Wayland backend can be used, but keep X11 as the safe default and let
-    // the user select Wayland explicitly with GDK_BACKEND=wayland.
-    if (::getenv("GDK_BACKEND") == nullptr)
-        ::setenv("GDK_BACKEND", "x11", /* replace */ true);
+    // Prefer native Wayland when the session provides a Wayland display;
+    // keep X11 as a fallback for X11-only sessions. An explicit GDK_BACKEND
+    // still wins.
+    if (::getenv("GDK_BACKEND") == nullptr) {
+        if (::getenv("WAYLAND_DISPLAY") != nullptr)
+            ::setenv("GDK_BACKEND", "wayland", /* replace */ true);
+        else
+            ::setenv("GDK_BACKEND", "x11", /* replace */ true);
+    }
 
     ::setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1", /* replace */ false);
 
