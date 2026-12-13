@@ -4238,7 +4238,11 @@ void MainFrame::select_tab(wxPanel* panel)
         return;
     }
     int page_idx = m_tabpanel->FindPage(panel);
-    if (page_idx == tp3DEditor && m_tabpanel->GetSelection() == tpPreview)
+    // In preview-only mode (an exported gcode/3mf opened for preview), ask
+    // before replacing the project. Normal projects must be able to return
+    // from Preview to Prepare.
+    if (page_idx == tp3DEditor && m_tabpanel->GetSelection() == tpPreview &&
+        !preview_only_hint())
         return;
     //QDS GUI refactor: remove unused layout new/dlg
     /*if (page_idx != wxNOT_FOUND && m_layout == ESettingsLayout::Dlg)

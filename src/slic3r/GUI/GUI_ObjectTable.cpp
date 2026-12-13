@@ -79,8 +79,8 @@ void GridCellIconRenderer::Draw(wxGrid& grid,
             table->m_icon_col_width = grid.GetColSize(col);
         //}
         wxBitmap& bitmap = table->get_undo_bitmap();
-        int bitmap_width = bitmap.GetWidth();
-        int bitmap_height = bitmap.GetHeight();
+        int bitmap_width = bitmap.GetScaledWidth();
+        int bitmap_height = bitmap.GetScaledHeight();
         int offset_x = (table->m_icon_col_width - bitmap_width)/2;
         int offset_y = (table->m_icon_row_height - bitmap_height)/2;
 

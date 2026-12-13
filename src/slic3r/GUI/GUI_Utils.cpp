@@ -16,6 +16,7 @@
 #include <wx/sizer.h>
 #include <wx/checkbox.h>
 #include <wx/dcclient.h>
+#include <wx/display.h>
 #include <wx/font.h>
 #include <wx/fontutil.h>
 
@@ -201,8 +202,20 @@ int get_dpi_for_window(const wxWindow *window)
         return GetDeviceCaps(hdc, LOGPIXELSX);
     }
 #elif defined __linux__
-    // TODO
-    return DPI_DEFAULT;
+    // On GTK3, GetContentScaleFactor() returns the GDK scale factor for the
+    // window's monitor: 1 on a normal display, 2 under GDK_SCALE=2 or a
+    // HiDPI Wayland monitor. Report it as a DPI instead of always claiming
+    // 96 DPI, so that the DPI-aware layouts follow the real scale.
+    double scale = 1.0;
+    if (window != nullptr) {
+        scale = window->GetContentScaleFactor();
+    }
+    else if (wxDisplay::GetCount() > 0) {
+        wxDisplay display(0u);
+        if (display.IsOk())
+            scale = display.GetScaleFactor();
+    }
+    return scale > 0.0 ? int(DPI_DEFAULT * scale + 0.5) : DPI_DEFAULT;
 #elif defined __APPLE__
     // TODO
     return DPI_DEFAULT;

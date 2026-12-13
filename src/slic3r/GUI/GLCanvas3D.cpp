@@ -933,12 +933,12 @@ void Size::set_height(int height)
     m_height = height;
 }
 
-int Size::get_scale_factor() const
+float Size::get_scale_factor() const
 {
     return m_scale_factor;
 }
 
-void Size::set_scale_factor(int scale_factor)
+void Size::set_scale_factor(float scale_factor)
 {
     m_scale_factor = scale_factor;
 }
@@ -1496,6 +1496,7 @@ GLCanvas3D::GLCanvas3D(wxGLCanvas* canvas, Bed3D &bed)
     , m_model(nullptr)
     , m_dirty(true)
     , m_initialized(false)
+    , m_gl_resources_checked(false)
     , m_apply_zoom_to_volumes_filter(false)
     , m_picking_enabled(false)
     , m_moving_enabled(false)
@@ -2485,6 +2486,7 @@ bool GLCanvas3D::make_current_for_postinit() {
 void GLCanvas3D::mark_context_dirty()
 {
     m_dirty_context = true;
+    m_gl_resources_checked = false;
 }
 
 void GLCanvas3D::render(bool only_init)
@@ -2510,8 +2512,35 @@ void GLCanvas3D::render(bool only_init)
     if (!_is_shown_on_screen() || !_set_current(true) || !wxGetApp().init_opengl())
         return;
 
+    // Wayland EGL does not share objects between the implicit context used
+    // during startup and the explicit context used for rendering. If the
+    // shader programs are not valid in the current context, rebuild all
+    // context-owned resources here.
+    bool gl_resources_reinitialized = false;
+    if (!m_gl_resources_checked) {
+        m_gl_resources_checked = true;
+        if (const auto &p_ogl = wxGetApp().get_opengl_manager())
+            gl_resources_reinitialized = p_ogl->reinit_shaders_if_needed();
+    }
+
+    if (gl_resources_reinitialized) {
+        s_full_screen_mesh.reset();
+        m_bed.reset_gl_resources();
+        m_volumes.clear();
+        PartPlateList::is_load_bedtype_textures = false;
+        if (ImGuiWrapper *imgui = wxGetApp().imgui())
+            imgui->invalidate_font_texture();
+        m_initialized = false;
+    }
+
     if (!is_initialized() && !init())
         return;
+
+    if (gl_resources_reinitialized) {
+        if (m_model != nullptr && m_config != nullptr)
+            reload_scene(true, true);
+        wxGetApp().plater()->get_partplate_list().load_bedtype_textures();
+    }
     if (m_canvas_type == ECanvasType::CanvasView3D  && m_gizmos.get_current_type() == GLGizmosManager::Undefined) {
         enable_return_toolbar(false);
     }

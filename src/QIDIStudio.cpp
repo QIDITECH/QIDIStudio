@@ -1498,10 +1498,15 @@ int CLI::run(int argc, char **argv)
     save_main_thread_id();
 
 #ifdef __WXGTK__
-    // On Linux, wxGTK has no support for Wayland, and the app crashes on
-    // startup if gtk3 is used. This env var has to be set explicitly to
-    // instruct the window manager to fall back to X server mode.
-    ::setenv("GDK_BACKEND", "x11", /* replace */ true);
+    // Prefer native Wayland when the session provides a Wayland display;
+    // keep X11 as a fallback for X11-only sessions. An explicit GDK_BACKEND
+    // still wins.
+    if (::getenv("GDK_BACKEND") == nullptr) {
+        if (::getenv("WAYLAND_DISPLAY") != nullptr)
+            ::setenv("GDK_BACKEND", "wayland", /* replace */ true);
+        else
+            ::setenv("GDK_BACKEND", "x11", /* replace */ true);
+    }
 
     ::setenv("WEBKIT_DISABLE_COMPOSITING_MODE", "1", /* replace */ false);
 

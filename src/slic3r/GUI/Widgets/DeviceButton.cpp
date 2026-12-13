@@ -310,7 +310,7 @@ void DeviceButton::render(wxDC &dc)
 
     } else {
 
-         dc.DrawBitmap(icon.bmp(), 10, (GetSize().GetHeight() - icon.bmp().GetHeight()) / 2);
+         dc.DrawBitmap(icon.bmp(), 10, (GetSize().GetHeight() - icon.GetBmpHeight()) / 2);
 
          dc.SetFont(wxFont(15, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
          dc.SetTextForeground(wxColour(230, 230, 230));
@@ -321,18 +321,18 @@ void DeviceButton::render(wxDC &dc)
          dc.DrawText("IP:" + m_ip_text, 10 + icon.GetBmpWidth() + 10, rcContent.y);
 
          wxBitmap m_bitmap_state = create_scaled_bitmap("printer_state", this, 20);
-         dc.DrawBitmap(m_bitmap_state, 10 + icon.bmp().GetWidth() + 10, rcContent.y + m_bitmap_state.GetWidth(), true);
+         dc.DrawBitmap(m_bitmap_state, 10 + icon.GetBmpWidth() + 10, rcContent.y + m_bitmap_state.GetScaledWidth(), true);
 
          dc.SetFont(wxFont(10, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
          dc.SetTextForeground(wxColour(174, 174, 174));
 
-         dc.DrawText(m_state_text, 10 + icon.GetBmpWidth() + m_bitmap_state.GetWidth() + 15,
-                     rcContent.y + m_bitmap_state.GetWidth() + (m_bitmap_state.GetWidth() - dc.GetTextExtent(m_state_text).y) / 2);
+         dc.DrawText(m_state_text, 10 + icon.GetBmpWidth() + m_bitmap_state.GetScaledWidth() + 15,
+                     rcContent.y + m_bitmap_state.GetScaledWidth() + (m_bitmap_state.GetScaledWidth() - dc.GetTextExtent(m_state_text).y) / 2);
          if (m_state_text == "printing") {
              dc.SetFont(wxFont(10, wxFONTFAMILY_DEFAULT, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_BOLD));
              dc.SetTextForeground(wxColour(33, 148, 239));
-             dc.DrawText(m_progress_text, 10 + icon.GetBmpWidth() + m_bitmap_state.GetWidth() + 77,
-                         rcContent.y + m_bitmap_state.GetWidth() + (m_bitmap_state.GetWidth() - dc.GetTextExtent(m_progress_text).y) / 2+2);
+             dc.DrawText(m_progress_text, 10 + icon.GetBmpWidth() + m_bitmap_state.GetScaledWidth() + 77,
+                         rcContent.y + m_bitmap_state.GetScaledWidth() + (m_bitmap_state.GetScaledWidth() - dc.GetTextExtent(m_progress_text).y) / 2+2);
          }
          int dotRadius = 4;
          int dotX      = size.x - dotRadius - 10;

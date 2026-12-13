@@ -843,13 +843,15 @@ void GLModel::set_color(const ColorRGBA &color) {
 void GLModel::reset()
 {
     for (RenderData& data : m_render_data) {
-        // release gpu memory
+        // Only delete buffers owned by the currently active context.
         if (data.ibo_id > 0) {
-            glsafe(::glDeleteBuffers(1, &data.ibo_id));
+            if (::glIsBuffer(data.ibo_id))
+                glsafe(::glDeleteBuffers(1, &data.ibo_id));
             data.ibo_id = 0;
         }
         if (data.vbo_id > 0) {
-            glsafe(::glDeleteBuffers(1, &data.vbo_id));
+            if (::glIsBuffer(data.vbo_id))
+                glsafe(::glDeleteBuffers(1, &data.vbo_id));
             data.vbo_id = 0;
         }
     }

@@ -3,17 +3,21 @@ project(GLEW)
 
 find_package(OpenGL REQUIRED)
 
-# we do not support wayland for now
-if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    if(OpenGL_EGL_FOUND)
-        message(STATUS "building GLEW for EGL (hope that wxWidgets agrees, otherwise you won't have any output!)")
-        set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DGLEW_EGL")
-    endif()
+# GLEW must use EGL whenever the wxWidgets GL canvas is built with
+# wxUSE_GLCANVAS_EGL (Wayland). The GLX loader cannot resolve functions
+# from an EGL context, which makes glewInit() fail and leaves ImGui/OpenGL
+# uninitialized.
+if(OpenGL_EGL_FOUND)
+    message(STATUS "building GLEW for EGL")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DGLEW_EGL")
 endif()
 
 add_library(GLEW src/glew.c)
 target_include_directories(GLEW PRIVATE include/)
 target_link_libraries(GLEW PUBLIC OpenGL::GL)
+if(OpenGL_EGL_FOUND)
+    target_link_libraries(GLEW PUBLIC OpenGL::EGL)
+endif()
 
 if (NOT BUILD_SHARED_LIBS)
     target_compile_definitions(GLEW PUBLIC GLEW_STATIC)

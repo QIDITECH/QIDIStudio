@@ -142,8 +142,9 @@ public:
         update_dark_ui(this);
 #endif
 
-        // Linux specific issue : get_dpi_for_window(this) still doesn't responce to the Display's scale in new wxWidgets(3.1.3).
-        // So, calculate the m_em_unit value from the font size, as before
+        // On GTK the monitor scale factor is already applied to GTK's logical
+        // coordinate space, so derive em_unit from the font metrics instead of
+        // multiplying a logical size by the DPI scale a second time.
 #if !defined(__WXGTK__)
         m_em_unit = std::max<size_t>(10, 10.0f * m_scale_factor);
 #else

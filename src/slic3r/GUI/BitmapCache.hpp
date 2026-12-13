@@ -61,7 +61,7 @@ public:
 private:
     std::map<std::string, wxBitmap*>	m_map;
     double	m_gs	= 0.2;	// value, used for image.ConvertToGreyscale(m_gs, m_gs, m_gs)
-	double	m_scale = 1.0;	// value, used for correct scaling of SVG icons on Retina display
+	double	m_scale = 1.0;	// value, used for correct scaling of SVG/PNG icons on HiDPI displays (Retina / GTK3)
 };
 
 } // GUI

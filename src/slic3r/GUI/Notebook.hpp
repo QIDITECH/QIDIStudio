@@ -181,6 +181,8 @@ public:
         return true;
     }
 
+    virtual int DoSetSelection(size_t n, int flags = 0) override;
+
     virtual int SetSelection(size_t n) override
     {
         int ret = DoSetSelection(n, SetSelection_SendEvent);

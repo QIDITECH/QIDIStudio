@@ -428,7 +428,7 @@ void CustomToggleButton::doRender(wxDC& dc)
 {
     wxRect rect = GetClientRect();
     wxSize textRect = dc.GetMultiLineTextExtent(m_label);
-    wxSize iconRect = m_selected_icon.GetSize();
+    wxSize iconRect = m_selected_icon.GetScaledSize();
     int iconRectWidth = iconRect.GetWidth();
     int iconRectHeight = iconRect.GetHeight();
 #ifdef __APPLE__

@@ -212,8 +212,8 @@ void RoundedToolButton::onPaint(wxPaintEvent&)
     int bx = 0;
     int by = 0;
     if (drawBmp.IsOk()) {
-        const double cx = static_cast<double>(r.x) + (static_cast<double>(r.width) - static_cast<double>(drawBmp.GetWidth())) / 2.0;
-        const double cy = static_cast<double>(r.y) + (static_cast<double>(r.height) - static_cast<double>(drawBmp.GetHeight())) / 2.0;
+        const double cx = static_cast<double>(r.x) + (static_cast<double>(r.width) - static_cast<double>(drawBmp.GetScaledWidth())) / 2.0;
+        const double cy = static_cast<double>(r.y) + (static_cast<double>(r.height) - static_cast<double>(drawBmp.GetScaledHeight())) / 2.0;
         bx = static_cast<int>(std::lround(cx));
         by = static_cast<int>(std::lround(cy));
     }
@@ -262,7 +262,7 @@ void RoundedToolButton::onPaint(wxPaintEvent&)
         gc->FillPath(path);
 
         if (drawBmp.IsOk())
-            gc->DrawBitmap(drawBmp, bx, by, drawBmp.GetWidth(), drawBmp.GetHeight());
+            gc->DrawBitmap(drawBmp, bx, by, drawBmp.GetScaledWidth(), drawBmp.GetScaledHeight());
         return;
     }
 

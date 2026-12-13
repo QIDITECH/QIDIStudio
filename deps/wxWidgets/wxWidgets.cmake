@@ -6,7 +6,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     endif ()
     set(_wx_toolkit "-DwxBUILD_TOOLKIT=gtk${_gtk_ver}")
     set(_wx_private_font "-DwxUSE_PRIVATE_FONTS=1")
-    set(_wx_egl "-DwxUSE_GLCANVAS_EGL=OFF")
+    set(_wx_egl "-DwxUSE_GLCANVAS_EGL=ON")
 else ()
     set(_wx_egl "")
 endif()
@@ -26,6 +26,10 @@ endif ()
 qidistudio_add_cmake_project(wxWidgets
     GIT_REPOSITORY "https://github.com/bambulab/wxWidgets"
     GIT_TAG master
+    # Backport the wx 3.2.8 Wayland EGL map/unmap lifecycle: the sub-surface
+    # must be created after the GTK widget is mapped, and destroyed on unmap.
+    # Also keep GTK from repainting its background over the EGL canvas on X11.
+    PATCH_COMMAND git apply --verbose --ignore-space-change --whitespace=fix ${CMAKE_CURRENT_LIST_DIR}/0002-Wayland-EGL-lifecycle.patch
     DEPENDS ${PNG_PKG} ${ZLIB_PKG} ${EXPAT_PKG} ${TIFF_PKG} ${JPEG_PKG}
     CMAKE_ARGS
         -DwxBUILD_PRECOMP=ON

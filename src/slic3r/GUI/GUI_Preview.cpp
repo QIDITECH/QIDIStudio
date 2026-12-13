@@ -54,6 +54,19 @@ BaseView::~BaseView()
 bool BaseView::Show(bool show)
 {
     const bool rt = wxPanel::Show(show);
+
+#if defined(__WXGTK__) && wxUSE_GLCANVAS_EGL
+    // Hiding a wxPanel does not necessarily unmap its child GtkWidget, so the
+    // EGL sub-surface of an inactive view would stay visible. Remove it
+    // explicitly and recreate it when the view is shown again.
+    if (m_canvas_widget != nullptr) {
+        if (show)
+            m_canvas_widget->CreateWaylandSubsurface();
+        else
+            m_canvas_widget->DestroyWaylandSubsurface();
+    }
+#endif
+
     if (show && rt) {
         if (m_canvas) {
             m_canvas->mark_context_dirty();

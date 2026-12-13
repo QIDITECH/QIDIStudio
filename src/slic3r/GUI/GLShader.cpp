@@ -16,8 +16,17 @@ namespace Slic3r {
 
 GLShaderProgram::~GLShaderProgram()
 {
-    if (m_id > 0)
+    // The program may belong to a different GL context (Wayland EGL does not
+    // share objects between the implicit and the explicitly created contexts).
+    // Deleting an ID that is not a program in the current context could delete
+    // an unrelated object.
+    if (m_id > 0 && ::glIsProgram(m_id))
         glsafe(::glDeleteProgram(m_id));
+}
+
+bool GLShaderProgram::is_valid() const
+{
+    return m_id > 0 && ::glIsProgram(m_id) == GL_TRUE;
 }
 
 bool GLShaderProgram::init_from_files(const std::string& name, const ShaderFilenames& filenames, const std::initializer_list<std::string_view> &defines)

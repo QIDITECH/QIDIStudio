@@ -297,8 +297,8 @@ static void add_msg_content(wxWindow   *parent,
         // And as a result the em_unit value wasn't created yet
         // So, calculate it from the scale factor of Dialog
 #if defined(__WXGTK__)
-        // Linux specific issue : get_dpi_for_window(this) still doesn't responce to the Display's scale in new wxWidgets(3.1.3).
-        // So, initialize default width_unit according to the width of the one symbol ("m") of the currently active font of this window.
+        // GTK's logical units already include the monitor scale factor, so use
+        // the font metrics for em_unit instead of scaling it a second time.
         em = std::max<size_t>(10, parent->GetTextExtent("m").x - 1);
 #else
         double scale_factor = (double)get_dpi_for_window(parent) / (double)DPI_DEFAULT;

@@ -84,8 +84,8 @@ public:
     int get_height() const;
     void set_height(int height);
 
-    int get_scale_factor() const;
-    void set_scale_factor(int height);
+    float get_scale_factor() const;
+    void set_scale_factor(float scale_factor);
 };
 
 
@@ -663,6 +663,7 @@ private:
     // Screen is only refreshed from the OnIdle handler if it is dirty.
     bool m_dirty;
     bool m_initialized;
+    bool m_gl_resources_checked{ false };
     //QDS: add flag to controll rendering
     bool m_render_preview{ true };
     bool m_enable_render { true };

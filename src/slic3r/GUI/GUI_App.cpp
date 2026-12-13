@@ -1252,6 +1252,12 @@ void GUI_App::post_init()
         }
         else {
             BOOST_LOG_TRIVIAL(warning) << __FUNCTION__ << "Found glcontext not ready, postpone the init";
+            // The canvas may be realized and mapped later (the start page is
+            // shown first, and the Prepare page is shown again when a file is
+            // loaded). Keep rendering enabled so the first paint once the canvas
+            // is ready initializes it; otherwise render() returns immediately
+            // and the Prepare view stays blank.
+            plater_->canvas3D()->enable_render(true);
         }
 //#endif
         if (is_editor())

@@ -14,6 +14,50 @@
 
 wxDEFINE_EVENT(wxCUSTOMEVT_NOTEBOOK_SEL_CHANGED, wxCommandEvent);
 
+int Notebook::DoSetSelection(size_t n, int flags)
+{
+    wxCHECK_MSG(n < GetPageCount(), wxNOT_FOUND,
+                wxT("invalid page index in Notebook::DoSetSelection()"));
+
+    const int oldSel = GetSelection();
+    if ((int)n == oldSel)
+        return oldSel;
+
+    wxWindow* oldPage = oldSel == wxNOT_FOUND ? nullptr : TryGetNonNullPage(oldSel);
+    wxWindow* newPage = TryGetNonNullPage(n);
+
+    // The Prepare and Preview tabs share the same Plater window. Hiding and
+    // showing it on every switch would unmap/remap all GL canvases inside it,
+    // leaving the previous view's Wayland surface visible. Only the selection
+    // needs to change here; select_view_3D() switches the actual views.
+    if (oldPage != nullptr && oldPage == newPage) {
+        wxBookCtrlEvent* event = CreatePageChangingEvent();
+        bool allowed = true;
+
+        if (flags & SetSelection_SendEvent) {
+            event->SetSelection(n);
+            event->SetOldSelection(oldSel);
+            event->SetEventObject(this);
+            allowed = !GetEventHandler()->ProcessEvent(*event) || event->IsAllowed();
+        }
+
+        if (allowed) {
+            m_selection = n;
+            UpdateSelectedPage(n);
+
+            if (flags & SetSelection_SendEvent) {
+                MakeChangedEvent(*event);
+                (void)GetEventHandler()->ProcessEvent(*event);
+            }
+        }
+
+        delete event;
+        return oldSel;
+    }
+
+    return wxBookCtrlBase::DoSetSelection(n, flags);
+}
+
 ButtonsListCtrl::ButtonsListCtrl(wxWindow *parent, wxBoxSizer* side_tools) :
     wxControl(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxTAB_TRAVERSAL)
 {

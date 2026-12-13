@@ -757,7 +757,9 @@ void Bed3D::render_default(bool bottom)
 void Bed3D::release_VBOs()
 {
     if (m_vbo_id > 0) {
-        glsafe(::glDeleteBuffers(1, &m_vbo_id));
+        // Only delete buffers owned by the currently active context.
+        if (::glIsBuffer(m_vbo_id))
+            glsafe(::glDeleteBuffers(1, &m_vbo_id));
         m_vbo_id = 0;
     }
 }
